@@ -36,6 +36,7 @@ package edu.iu.uits.lms.hierarchyresourcemanager.rest;
 import edu.iu.uits.lms.canvas.model.CanvasTerm;
 import edu.iu.uits.lms.canvas.services.TermService;
 import edu.iu.uits.lms.hierarchyresourcemanager.config.BaseCache;
+import edu.iu.uits.lms.hierarchyresourcemanager.config.CustomRoleMapper;
 import edu.iu.uits.lms.hierarchyresourcemanager.config.ToolConfig;
 import edu.iu.uits.lms.hierarchyresourcemanager.controller.HierarchyResourceManagerController;
 import edu.iu.uits.lms.hierarchyresourcemanager.model.CourseTemplatesWrapper;
@@ -48,6 +49,7 @@ import edu.iu.uits.lms.hierarchyresourcemanager.services.NodeHierarchyRealtimeSe
 import edu.iu.uits.lms.hierarchyresourcemanager.services.NodeManagerService;
 import edu.iu.uits.lms.iuonly.model.HierarchyResource;
 import edu.iu.uits.lms.iuonly.model.StoredFile;
+import edu.iu.uits.lms.lti.LTIConstants;
 import edu.iu.uits.lms.lti.service.OidcTokenUtils;
 import io.swagger.v3.oas.annotations.Hidden;
 import lombok.Data;
@@ -56,6 +58,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.annotation.Secured;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -97,6 +100,7 @@ public class ToolRestController extends HierarchyResourceManagerController {
 
     @Cacheable(value = BaseCache.CACHE_NAME, cacheManager = "HierarchyResourceManagerCacheManager")
     @GetMapping("/hierarchy")
+    @Secured(CustomRoleMapper.MANAGER_AUTHORITY)
     public List<HierarchyOption> getNodes() {
         getTokenWithoutContext();
 
@@ -109,7 +113,10 @@ public class ToolRestController extends HierarchyResourceManagerController {
     }
 
    @GetMapping("/hierarchy/{courseId}")
+   @Secured(LTIConstants.INSTRUCTOR_AUTHORITY)
    public CourseTemplatesWrapper getTemplatesForCourse(@PathVariable String courseId) {
+       // Only for the course the user launched from
+       getValidatedToken(courseId);
        CourseTemplatesWrapper templatesWrapper = null;
        try {
            templatesWrapper = nodeManagerService.getAvailableTemplatesForCanvasCourse(courseId);
@@ -120,6 +127,7 @@ public class ToolRestController extends HierarchyResourceManagerController {
    }
 
    @GetMapping("/template/nodes/{nodeName}")
+   @Secured(CustomRoleMapper.MANAGER_AUTHORITY)
    public List<DecoratedResource> getNodesFromNodeName(@PathVariable String nodeName) {
        getTokenWithoutContext();
        List<DecoratedResource> decoratedResources = new ArrayList<>();
@@ -137,6 +145,7 @@ public class ToolRestController extends HierarchyResourceManagerController {
    }
 
    @GetMapping("/syllabus/node/{nodeName}/{strm}")
+   @Secured(CustomRoleMapper.MANAGER_AUTHORITY)
    public DecoratedSyllabus getSyllabusFromNodeName(@PathVariable String nodeName, @PathVariable String strm) {
        getTokenWithoutContext();
        SyllabusSupplement syllabusSupplement = nodeManagerService.getSyllabusSupplementForNode(nodeName, strm);
@@ -150,6 +159,7 @@ public class ToolRestController extends HierarchyResourceManagerController {
    }
 
    @PostMapping("/template/submit")
+   @Secured(CustomRoleMapper.MANAGER_AUTHORITY)
    public ResponseEntity templateSubmit(@RequestParam("templateFileInput") MultipartFile templateFile,
        @RequestParam("nodeName") String nodeName, @RequestParam("displayName") String displayName,
        @RequestParam("contactName") String contactName, @RequestParam("contactUsername") String contactUsername,
@@ -196,6 +206,7 @@ public class ToolRestController extends HierarchyResourceManagerController {
    }
 
    @PostMapping("/template/{templateId}/update")
+   @Secured(CustomRoleMapper.MANAGER_AUTHORITY)
    public ResponseEntity templateUpdate(@PathVariable Long templateId, @RequestParam(value = "templateFileInput", required = false) MultipartFile templateFile,
                                         @RequestParam("nodeName") String nodeName, @RequestParam("displayName") String displayName,
                                         @RequestParam("contactName") String contactName, @RequestParam("contactUsername") String contactUsername,
@@ -249,6 +260,7 @@ public class ToolRestController extends HierarchyResourceManagerController {
    }
 
     @PostMapping("/template/delete")
+    @Secured(CustomRoleMapper.MANAGER_AUTHORITY)
     public ResponseEntity templateDelete(@RequestParam("templateId") String templateId) {
         getTokenWithoutContext();
         HierarchyResource hierarchyResource = null;
@@ -266,6 +278,7 @@ public class ToolRestController extends HierarchyResourceManagerController {
     }
 
    @PostMapping("/template/apply/{canvasCourseId}/{templateId}")
+   @Secured(LTIConstants.INSTRUCTOR_AUTHORITY)
    public ResponseEntity applyTemplateToCourse(@PathVariable String canvasCourseId, @PathVariable Long templateId) {
       OidcAuthenticationToken token = getValidatedToken(canvasCourseId);
       OidcTokenUtils oidcTokenUtils = new OidcTokenUtils(token);
@@ -273,6 +286,7 @@ public class ToolRestController extends HierarchyResourceManagerController {
    }
 
    @PostMapping("/syllabus/submit")
+   @Secured(CustomRoleMapper.MANAGER_AUTHORITY)
    public ResponseEntity syllabusSubmit(@RequestBody SyllabusSupplementForm form) {
        getTokenWithoutContext();
 
@@ -302,6 +316,7 @@ public class ToolRestController extends HierarchyResourceManagerController {
    }
 
    @PostMapping("/syllabus/delete")
+   @Secured(CustomRoleMapper.MANAGER_AUTHORITY)
    public ResponseEntity syllabusDelete(@RequestBody SyllabusSupplementForm form) {
        getTokenWithoutContext();
        SyllabusSupplement syllabusSupplement = nodeManagerService.getSyllabusSupplementForNode(form.getNodeName(), form.getStrm());
@@ -314,6 +329,7 @@ public class ToolRestController extends HierarchyResourceManagerController {
    }
 
    @GetMapping("/syllabus/preview/{courseId}")
+   @Secured(CustomRoleMapper.MANAGER_AUTHORITY)
    public ResponseEntity syllabusPreview(@PathVariable String courseId) {
       return ResponseEntity.ok(nodeManagerService.getSyllabusDataForCourse(courseId));
    }
@@ -330,12 +346,14 @@ public class ToolRestController extends HierarchyResourceManagerController {
    }
 
     @PostMapping("/template/defaultchange")
+    @Secured(CustomRoleMapper.MANAGER_AUTHORITY)
     public ResponseEntity templateDefaultChange(@RequestParam("templateId") String templateId, @RequestParam("enableDefault") boolean enableDefault) throws HierarchyResourceException {
        nodeManagerService.templateDefaultChange(templateId, enableDefault);
        return ResponseEntity.ok().build();
     }
 
     @GetMapping("/syllabus/terms")
+    @Secured(CustomRoleMapper.MANAGER_AUTHORITY)
     public List<TermOption> getSyllabusTerms() {
         List<CanvasTerm> enrollmentTerms = termService.getEnrollmentTerms();
 

@@ -33,6 +33,7 @@ package edu.iu.uits.lms.hierarchyresourcemanager.controller;
  * #L%
  */
 
+import edu.iu.uits.lms.hierarchyresourcemanager.config.CustomRoleMapper;
 import edu.iu.uits.lms.hierarchyresourcemanager.services.NodeManagerService;
 import edu.iu.uits.lms.lti.LTIConstants;
 import edu.iu.uits.lms.lti.controller.OidcTokenAwareController;
@@ -59,7 +60,7 @@ public class HierarchyResourceManagerController extends OidcTokenAwareController
     private NodeManagerService nodeManagerService;
 
     @RequestMapping(value = "/manager")
-    @Secured(LTIConstants.INSTRUCTOR_AUTHORITY)
+    @Secured(CustomRoleMapper.MANAGER_AUTHORITY)
     public String index(Model model, HttpSession httpSession) {
         getTokenWithoutContext();
         //For session tracking

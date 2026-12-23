@@ -34,6 +34,7 @@ package edu.iu.uits.lms.hierarchyresourcemanager.services;
  */
 
 import edu.iu.uits.lms.common.server.ServerInfo;
+import edu.iu.uits.lms.hierarchyresourcemanager.config.CustomRoleMapper;
 import edu.iu.uits.lms.hierarchyresourcemanager.config.SecurityConfig;
 import edu.iu.uits.lms.hierarchyresourcemanager.config.ToolConfig;
 import edu.iu.uits.lms.hierarchyresourcemanager.controller.HierarchyResourceManagerController;
@@ -57,7 +58,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(value = HierarchyResourceManagerController.class, properties = {"oauth.tokenprovider.url=http://foo"})
-@ContextConfiguration(classes = {HierarchyResourceManagerController.class, SecurityConfig.class, ToolConfig.class})
+@ContextConfiguration(classes = {HierarchyResourceManagerController.class, SecurityConfig.class, ToolConfig.class, MethodSecurityTestConfig.class})
 public class AppLaunchSecurityTest {
 
    @Autowired
@@ -90,7 +91,7 @@ public class AppLaunchSecurityTest {
    @Test
    public void appAuthnLaunch() throws Exception {
       OidcAuthenticationToken token = TestUtils.buildToken("userId",
-              "asdf", LTIConstants.INSTRUCTOR_AUTHORITY);
+              "asdf", CustomRoleMapper.MANAGER_AUTHORITY);
 
 
       //This is a secured endpoint and should not allow access without authn
@@ -99,6 +100,19 @@ public class AppLaunchSecurityTest {
             .contentType(MediaType.APPLICATION_JSON)
             .with(authentication(token)))
             .andExpect(status().isOk());
+   }
+
+   @Test
+   public void managerLaunchDeniesApplyModeInstructor() throws Exception {
+      OidcAuthenticationToken token = TestUtils.buildToken("userId",
+              "asdf", LTIConstants.INSTRUCTOR_AUTHORITY);
+
+      //Instructors from the apply/reapply launches are not node managers
+      mvc.perform(get("/app/manager")
+            .header(HttpHeaders.USER_AGENT, TestUtils.defaultUseragent())
+            .contentType(MediaType.APPLICATION_JSON)
+            .with(authentication(token)))
+            .andExpect(status().isForbidden());
    }
 
    @Test

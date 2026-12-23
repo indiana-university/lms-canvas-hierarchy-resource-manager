@@ -63,6 +63,10 @@ class App extends React.Component {
    */
   componentDidMount(){
   var self = this;
+    // The hierarchy and terms are only used by the node manager, and those endpoints are manager-only
+    if (courseId) {
+        return;
+    }
     axios.all([getHierarchy(), getTerms()])
         .then(axios.spread(function (hierarchy, terms) {
             self.setState({

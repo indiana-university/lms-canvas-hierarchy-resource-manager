@@ -52,6 +52,13 @@ public class CustomRoleMapper extends LmsDefaultGrantedAuthoritiesMapper {
 
     private static String AUTH_USER_TOOL_PERMISSION = "HRM";
 
+    /**
+     * Granted only to users who launch the node manager and pass the TPS ("HRM") check. Apply/reapply-mode
+     * instructors never receive it, so it is what separates institution-wide template and syllabus management
+     * from applying a template to one's own course.
+     */
+    public static final String MANAGER_AUTHORITY = "ROLE_HRM_MANAGER";
+
     public CustomRoleMapper(DefaultInstructorRoleRepository defaultInstructorRoleRepository, AuthorizedUserService authorizedUserService) {
       super(defaultInstructorRoleRepository);
       this.authorizedUserService = authorizedUserService;
@@ -78,6 +85,7 @@ public class CustomRoleMapper extends LmsDefaultGrantedAuthoritiesMapper {
 
                if (authorizedUserService.isAuthorized(userId, AUTH_USER_TOOL_PERMISSION)) {
                    rolesString = LTIConstants.CANVAS_INSTRUCTOR_ROLE;
+                   remappedAuthorities.add(new OidcUserAuthority(MANAGER_AUTHORITY, userAuth.getIdToken(), userAuth.getUserInfo()));
                }
 
                String[] userRoles = rolesString.split(",");

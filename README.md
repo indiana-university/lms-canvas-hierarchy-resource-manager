@@ -13,7 +13,7 @@ Add env vars or system properties as desired.
 | `LTI_CLIENTREGISTRATION_DEFAULTCLIENT` | `lti.clientregistration.defaultClient` | canvas                    | Specify the launching configuration to expect (canvas/saltire)                                                 |
 
 ## Setup Database
-After compiling, see `target/generated-resources/sql/ddl/auto/postgresql9.sql` for appropriate ddl.
+After compiling, see `target/generated-resources/postgresql.sql` for appropriate ddl.
 Insert records into the `LTI_13_AUTHZ` table for each tool's registration_id (`"lms_lti_hrm_apply`, `lms_lti_hrm_manager`, `lms_lti_hrm_reapply`), along with the matching client_id
 and secret from Canvas's Developer Keys.  An `env` designator is also required here, and allows a database to support
 multiple environments simultaneously (dev and reg, for example).

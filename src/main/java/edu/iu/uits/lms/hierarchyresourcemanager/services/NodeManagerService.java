@@ -174,6 +174,12 @@ public class NodeManagerService {
          return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body("Canvas Course must be unpublished");
       }
 
+      //Make sure the template is one offered to this course (its account or an ancestor), not just any template
+      if (!isTemplateAvailableForCourse(course, templateId)) {
+         log.warn("Template {} is not available for course {}; refusing to apply it", templateId, canvasCourseId);
+         return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Template " + templateId + " is not available for course " + canvasCourseId);
+      }
+
       // Canvas work around to set the homepage to modules to make sure the template's home page is applied
       courseService.updateCourseFrontPage(canvasCourseId, "modules");
 
@@ -193,6 +199,16 @@ public class NodeManagerService {
       } catch (HierarchyResourceException hierarchyResourceException) {
          log.error("Unable to find template - " + templateId, hierarchyResourceException);
          return null;
+      }
+   }
+
+   private boolean isTemplateAvailableForCourse(Course course, Long templateId) {
+      try {
+         List<HierarchyResource> templates = getAvailableTemplatesForCourse(course).getTemplates();
+         return templates != null && templates.stream().anyMatch(template -> templateId.equals(template.getId()));
+      } catch (HierarchyResourceException e) {
+         // No templates are offered for this course at all
+         return false;
       }
    }
 
